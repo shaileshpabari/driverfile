@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Driver GPS FIX</title>
+
+<style>
+body{
+font-family:Arial;
+text-align:center;
+padding:20px;
+}
+button{
+padding:12px 20px;
+font-size:16px;
+}
+#status{
+margin-top:20px;
+font-weight:bold;
+}
+</style>
+</head>
+
+<body>
+
+<h2>🚗 Driver GPS</h2>
+
+<button onclick="startGPS()">Start GPS</button>
+
+<p id="status">Idle</p>
+
+<script>
+
+// IMPORTANT: replace with your PC IP
+let socket = new WebSocket("ws://YOUR_PC_IP:8080");
+
+socket.onopen = () => {
+document.getElementById("status").innerText =
+"Connected to server ✔";
+};
+
+socket.onerror = () => {
+document.getElementById("status").innerText =
+"Server connection failed ❌";
+};
+
+function startGPS(){
+
+document.getElementById("status").innerText =
+"Requesting GPS permission...";
+
+if(!navigator.geolocation){
+alert("GPS not supported");
+return;
+}
+
+// STEP 1: force permission popup FIRST
+navigator.geolocation.getCurrentPosition(
+() => {
+console.log("Permission granted ✔");
+startTracking();
+},
+(err) => {
+alert("GPS permission error: " + err.message);
+}
+);
+
+}
+
+// STEP 2: continuous tracking (REAL FIX)
+function startTracking(){
+
+navigator.geolocation.watchPosition(
+(pos) => {
+
+let data = {
+type: "driver",
+lat: pos.coords.latitude,
+lng: pos.coords.longitude
+};
+
+socket.send(JSON.stringify(data));
+
+document.getElementById("status").innerText =
+"Sending GPS 📡 " + data.lat.toFixed(5) + ", " + data.lng.toFixed(5);
+
+},
+(err) => {
+
+document.getElementById("status").innerText =
+"GPS error: " + err.message;
+
+},
+{
+enableHighAccuracy: true,
+maximumAge: 0,
+timeout: 10000
+}
+);
+
+}
+
+</script>
+
+</body>
+</html>
